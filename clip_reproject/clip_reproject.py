@@ -158,12 +158,24 @@ class ClipReproject:
         result = self.dlg.exec_()
         
         if result:
-            # Окно закрылось, значит все проверки в диалоге пройдены!
+            # Собираем параметры
             params = {
                 'osm_folder': self.dlg.mQgsFileWidget.filePath(),
-                # ... остальные параметры ...
+                'adm_file': self.dlg.mQgsFileWidget_2.filePath(),
+                'field_name': self.dlg.lineEdit_4.text().strip(),
+                'field_value': self.dlg.lineEdit_5.text().strip(),
+                'output_folder': self.dlg.mQgsFileWidget_3.filePath()
             }
 
+            # Запускаем обработку
             try:
                 processor = Processor(params)
-                # ... остальной код обработки ...
+                processed_count = processor.process()
+
+                if processed_count == 0:
+                    QMessageBox.warning(self.dlg, "Готово", "В выбранной папке не найдено обработанных SHP-файлов.")
+                else:
+                    QMessageBox.information(self.dlg, "Готово", f"Обработано слоёв: {processed_count}")
+
+            except Exception as e:
+                QMessageBox.critical(self.dlg, "Ошибка", str(e))
