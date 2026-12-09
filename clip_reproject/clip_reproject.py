@@ -176,4 +176,8 @@ class ClipReproject:
                     QMessageBox.information(self.dlg, "Готово", f"Обработано слоёв: {processed_count}")
 
             except Exception as e:
-                QMessageBox.critical(self.dlg, "Ошибка", str(e))
+                QgsMessageBox.critical(
+                    self.dlg, 
+                    "Ошибка выполнения", 
+                    f"Произошла ошибка:\n{str(e)}\n\nПодробности в панели 'Журнал сообщений' QGIS."
+                )
