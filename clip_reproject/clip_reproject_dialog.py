@@ -67,7 +67,7 @@ class ClipReprojectDialog(QDialog, FORM_CLASS):
         self.adm_layer = QgsVectorLayer(path, "admin", "ogr")
         if self.adm_layer.isValid():
             field_names = [f.name() for f in self.adm_layer.fields()]
-                self.field_model.setStringList(field_names)
+            self.field_model.setStringList(field_names)
 
     def update_values(self, text):
         if not hasattr(self, 'adm_layer') or not self.adm_layer.isValid():
@@ -81,7 +81,6 @@ class ClipReprojectDialog(QDialog, FORM_CLASS):
         if idx >= 0:
             unique_values = self.adm_layer.uniqueValues(idx)
             values = sorted([str(v) for v in unique_values if v is not None])
-
             self.value_model.setStringList(values)
          
     def accept(self):
