@@ -28,6 +28,7 @@ from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.PyQt.QtWidgets import QDialog, QMessageBox
 from qgis.core import QgsVectorLayer
+from qgis.PyQt.QtCore import Qt, QStringListModel
 from qgis.PyQt.QtWidgets import QCompleter
 from qgis.PyQt.QtCore import Qt
 
@@ -43,10 +44,15 @@ class ClipReprojectDialog(QDialog, FORM_CLASS):
     def __init__(self, parent=None):
         super(ClipReprojectDialog, self).__init__(parent)
         self.setupUi(self)
-        self.field_completer = QCompleter(self)
+        self.field_model = QStringListModel()
+        self.value_model = QStringListModel()
+
+        self.field_completer = QCompleter()
+        self.field_completer.setModel(self.field_model)
         self.lineEdit_4.setCompleter(self.field_completer)
 
-        self.value_completer = QCompleter(self)
+        self.value_completer = QCompleter()
+        self.value_completer.setModel(self.value_model)
         self.value_completer.setFilterMode(Qt.MatchContains)
         self.lineEdit_5.setCompleter(self.value_completer)
 
@@ -54,7 +60,6 @@ class ClipReprojectDialog(QDialog, FORM_CLASS):
         self.lineEdit_4.textChanged.connect(self.update_values)
 
     def load_admin_layer(self):
-        """Загружает слой границ, чтобы получить список полей"""
         path = self.mQgsFileWidget_2.filePath()
         if not path:
             return
@@ -62,22 +67,23 @@ class ClipReprojectDialog(QDialog, FORM_CLASS):
         self.adm_layer = QgsVectorLayer(path, "admin", "ogr")
         if self.adm_layer.isValid():
             field_names = [f.name() for f in self.adm_layer.fields()]
-            self.field_completer.model().setStringList(field_names)
+                self.field_model.setStringList(field_names)
 
     def update_values(self, text):
-        """Загружает уникальные значения для выбранного поля"""
         if not hasattr(self, 'adm_layer') or not self.adm_layer.isValid():
             return
             
         field_name = text.strip()
         if not field_name:
             return
-
+            
         idx = self.adm_layer.fields().indexOf(field_name)
         if idx >= 0:
             unique_values = self.adm_layer.uniqueValues(idx)
             values = sorted([str(v) for v in unique_values if v is not None])
-            self.value_completer.model().setStringList(values)
+
+            self.value_model.setStringList(values)
+         
     def accept(self):
         osm_folder = self.mQgsFileWidget.filePath()
         adm_file = self.mQgsFileWidget_2.filePath()
