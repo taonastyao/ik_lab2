@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 import os
 import processing
-from qgis.core import QgsVectorLayer, QgsProject
+from qgis.core import QgsVectorLayer, QgsProject, QgsMessageLog, Qgis
 
 class Processor:
     def __init__(self, params):
         self.params = params
 
     def process(self):
+        QgsMessageLog.logMessage("Запуск процесса обработки", 'ClipReproject', Qgis.Info)
         osm_folder = self.params.get('osm_folder')
         adm_file = self.params.get('adm_file')
         field_name = self.params.get('field_name')
@@ -25,6 +26,7 @@ class Processor:
 
         os.makedirs(output_folder, exist_ok=True)
         processed_count = self._process_shp_files(osm_folder, selected, target_crs, output_folder)
+        QgsMessageLog.logMessage("Обработка успешно завершена", 'ClipReproject', Qgis.Info)
         return processed_count
 
     def _get_selected_boundary(self, adm_layer, field_name, field_value):
@@ -49,6 +51,7 @@ class Processor:
         for file_name in os.listdir(osm_folder):
             if not file_name.lower().endswith(".shp"):
                 continue
+            QgsMessageLog.logMessage(f"Обработка файла: {file_name}", 'ClipReproject', Qgis.Info)
             input_path = os.path.join(osm_folder, file_name)
             layer = QgsVectorLayer(input_path, file_name, "ogr")
             if not layer.isValid():
