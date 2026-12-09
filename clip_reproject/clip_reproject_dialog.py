@@ -37,15 +37,9 @@ FORM_CLASS, _ = uic.loadUiType(
     import_from='clip_reproject')
 
 
-class ClipReprojectDialog(QtWidgets.QDialog, FORM_CLASS):
+class ClipReprojectDialog(QDialog, FORM_CLASS):
     def __init__(self, parent=None):
-        """Constructor."""
         super(ClipReprojectDialog, self).__init__(parent)
-        # Set up the user interface from Designer through FORM_CLASS.
-        # After self.setupUi() you can access any designer object by doing
-        # self.<objectname>, and you can use autoconnect slots - see
-        # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
-        # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
     def accept(self):
         osm_folder = self.mQgsFileWidget.filePath()
