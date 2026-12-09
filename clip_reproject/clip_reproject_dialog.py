@@ -26,6 +26,7 @@ import os
 
 from qgis.PyQt import uic
 from qgis.PyQt import QtWidgets
+from qgis.PyQt.QtWidgets import QMessageBox
 
 # This loads your .ui file so that PyQt can populate your plugin with the elements from Qt Designer
 FORM_CLASS, _ = uic.loadUiType(
@@ -46,3 +47,18 @@ class ClipReprojectDialog(QtWidgets.QDialog, FORM_CLASS):
         # http://qt-project.org/doc/qt-4.8/designer-using-a-ui-file.html
         # #widgets-and-dialogs-with-auto-connect
         self.setupUi(self)
+    def accept(self):
+        osm_folder = self.mQgsFileWidget.filePath()
+        adm_file = self.mQgsFileWidget_2.filePath()
+        output_folder = self.mQgsFileWidget_3.filePath()
+
+        if not osm_folder or not adm_file or not output_folder:
+            QMessageBox.warning(self, "Ошибка", "Заполните все поля (папки и файл границ).")
+            return  
+
+        import os
+        if not os.path.exists(adm_file):
+            QMessageBox.warning(self, "Ошибка", "Файл административных границ не найден по указанному пути.")
+            return
+
+        super(ClipReprojectDialog, self).accept()
