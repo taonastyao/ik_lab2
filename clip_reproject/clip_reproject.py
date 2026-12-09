@@ -31,6 +31,7 @@ from .clip_reproject_dialog import ClipReprojectDialog
 import os.path
 import os
 import processing
+from .processor import Processor
 
 from qgis.core import (
     QgsVectorLayer,
@@ -149,207 +150,30 @@ class ClipReproject:
             self.iface.removeToolBarIcon(action)
 
     def run(self):
-        """Run method that performs all the real work"""
-
-        # Create the dialog with elements (after translation) and keep reference
-        # Only create GUI ONCE in callback, so that it will only load when the plugin is started
         if self.first_start == True:
             self.first_start = False
             self.dlg = ClipReprojectDialog()
 
-        # show the dialog
         self.dlg.show()
-        # Run the dialog event loop
         result = self.dlg.exec_()
-        # See if OK was pressed
+        
         if result:
+            params = {
+                'osm_folder': self.dlg.mQgsFileWidget.filePath(),
+                'adm_file': self.dlg.mQgsFileWidget_2.filePath(),
+                'field_name': self.dlg.lineEdit_4.text().strip(),
+                'field_value': self.dlg.lineEdit_5.text().strip(),
+                'output_folder': self.dlg.mQgsFileWidget_3.filePath()
+            }
+
             try:
-                # Получаем значения из формы
-                osm_folder = self.dlg.mQgsFileWidget.filePath()
-                adm_file = self.dlg.mQgsFileWidget_2.filePath()
-                field_name = self.dlg.lineEdit_4.text().strip()
-                field_value = self.dlg.lineEdit_5.text().strip()
-                output_folder = self.dlg.mQgsFileWidget_3.filePath()
-
-                # Проверяем заполнение полей
-                if not all([
-                    osm_folder,
-                    adm_file,
-                    output_folder
-                ]):
-                    QMessageBox.warning(
-                        self.dlg,
-                        "Ошибка",
-                        "Заполните все поля."
-                    )
-                    return
-
-                # Загружаем слой административных границ
-                adm_layer = QgsVectorLayer(
-                    adm_file,
-                    "administrative_boundary",
-                    "ogr"
-                )
-
-                if not adm_layer.isValid():
-                    QMessageBox.warning(
-                        self.dlg,
-                        "Ошибка",
-                        "Не удалось открыть файл административных границ."
-                    )
-                    return
-
-                # Если фильтр заполнен, ищем нужную территорию
-                if field_name and field_value:
-                    field_names = [f.name() for f in adm_layer.fields()]
-
-                    if field_name not in field_names:
-                        QMessageBox.warning(
-                            self.dlg,
-                            "Ошибка",
-                            "В слое границ нет поля '{}'.".format(field_name)
-                        )
-                        return
-
-                    safe_value = field_value.replace("'", "''")
-                    expression = "\"{}\" = '{}'".format(
-                        field_name,
-                        safe_value
-                    )
-                    adm_layer.selectByExpression(expression)
-                    if adm_layer.selectedFeatureCount() == 0:
-                        QMessageBox.warning(
-                            self.dlg,
-                            "Ошибка",
-                            "По заданному значению территория не найдена."
-                        )
-                        return
-                else:
-                    # Без фильтра используем все объекты слоя границ
-                    adm_layer.selectAll()
-
-                # Сохраняем выбранную границу во временный слой
-                selected = processing.run(
-                    "native:saveselectedfeatures",
-                    {
-                        "INPUT": adm_layer,
-                        "OUTPUT": "TEMPORARY_OUTPUT"
-                    }
-                )["OUTPUT"]
-
-                # >>> Целевая система координат: берём из слоя границ <<<
-                # Если нужна фиксированная CRS, замените на:
-                # target_crs = QgsCoordinateReferenceSystem("EPSG:32637")
-                target_crs = selected.crs()
-                if not target_crs.isValid():
-                    QMessageBox.warning(
-                        self.dlg,
-                        "Ошибка",
-                        "Не удалось определить систему координат слоя границ."
-                    )
-                    return
-
-                # Создаём папку результата, если её ещё нет
-                os.makedirs(output_folder, exist_ok=True)
-
-                processed_count = 0
-
-                # Обрабатываем все SHP-файлы в выбранной папке
-                for file_name in os.listdir(osm_folder):
-
-                    if not file_name.lower().endswith(".shp"):
-                        continue
-
-                    input_path = os.path.join(
-                        osm_folder,
-                        file_name
-                    )
-
-                    layer = QgsVectorLayer(
-                        input_path,
-                        file_name,
-                        "ogr"
-                    )
-
-                    if not layer.isValid():
-                        continue
-
-                    base_name = os.path.splitext(file_name)[0]
-
-                    clipped_path = os.path.join(
-                        output_folder,
-                        base_name + "_clip.gpkg"
-                    )
-
-                    final_path = os.path.join(
-                        output_folder,
-                        base_name + "_gsk2011.gpkg"
-                    )
-
-                    # Обрезаем слой по выбранной территории
-                    processing.run(
-                        "native:clip",
-                        {
-                            "INPUT": layer,
-                            "OVERLAY": selected,
-                            "OUTPUT": clipped_path
-                        }
-                    )
-
-                    # >>> Перепроецируем в целевую систему координат <<<
-                    processing.run(
-                        "native:reprojectlayer",
-                        {
-                            "INPUT": clipped_path,
-                            "TARGET_CRS": target_crs,
-                            "OUTPUT": final_path
-                        }
-                    )
-
-                    # Добавляем готовый слой в проект QGIS
-                    result_layer = QgsVectorLayer(
-                        final_path,
-                        base_name + "_gsk2011",
-                        "ogr"
-                    )
-
-                    if result_layer.isValid():
-                        QgsProject.instance().addMapLayer(result_layer)
-                    else:
-                        QMessageBox.warning(
-                            self.dlg,
-                            "Предупреждение",
-                            "Не удалось загрузить результат для '{}'. "
-                            "Проверьте файлы в папке результата.".format(base_name)
-                        )
-                        continue
-
-                    # Промежуточный файл больше не нужен
-                    try:
-                        os.remove(clipped_path)
-                    except OSError:
-                        pass
-
-                    processed_count += 1
+                processor = Processor(params)
+                processed_count = processor.process()
 
                 if processed_count == 0:
-                    QMessageBox.warning(
-                        self.dlg,
-                        "Готово",
-                        "В выбранной папке не найдено обработанных SHP-файлов."
-                    )
-                    return
-
-                # >>> Сообщение об успехе — ВНЕ if processed_count == 0 <<<
-                QMessageBox.information(
-                    self.dlg,
-                    "Готово",
-                    "Обработано слоёв: {}".format(processed_count)
-                )
+                    QMessageBox.warning(self.dlg, "Готово", "В выбранной папке не найдено обработанных SHP-файлов.")
+                else:
+                    QMessageBox.information(self.dlg, "Готово", f"Обработано слоёв: {processed_count}")
 
             except Exception as e:
-                QMessageBox.critical(
-                    self.dlg,
-                    "Ошибка",
-                    str(e)
-                )
+                QMessageBox.critical(self.dlg, "Ошибка", str(e))
