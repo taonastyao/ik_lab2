@@ -27,6 +27,9 @@ from qgis.PyQt import uic
 from qgis.PyQt import QtWidgets
 from qgis.PyQt.QtWidgets import QMessageBox
 from qgis.PyQt.QtWidgets import QDialog, QMessageBox
+from qgis.core import QgsVectorLayer
+from qgis.PyQt.QtWidgets import QCompleter
+from qgis.PyQt.QtCore import Qt
 
 FORM_CLASS, _ = uic.loadUiType(
     os.path.join(
