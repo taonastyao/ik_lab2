@@ -1,0 +1,19 @@
+# Временные файлы Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Виртуальные окружения (если используете)
+venv/
+env/
+
+# Специфичные для ОС файлы
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Временные файлы редакторов
+*.swp
+*~
+.idea/
+.vscode/
